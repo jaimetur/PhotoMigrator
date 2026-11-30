@@ -78,6 +78,11 @@ on:
         type: boolean
         required: true
         default: true
+      publish:
+        description: "Publish the release, Docker image and Discord notice? (off: only build the binaries, with a Nuitka compilation report)"
+        type: boolean
+        required: true
+        default: true
 
   # ──────────────── 2) Disparador automático por push ──────────────────────
   #  push:                   # Ejecución tras push en main, excepto en los path-ignore
@@ -185,6 +190,7 @@ jobs:
   # ==========================================================================================================================
   build-docker:
     name: 🐳 Build Docker
+    if: ${{ inputs.publish != false }}
     uses: ./.github/workflows/build_docker.yml
     needs: set-input-matrix
     with:
@@ -203,6 +209,8 @@ jobs:
     env:
       NUITKA_CACHE_DIR: ${{ github.workspace }}/.nuitka-cache
       CCACHE_DIR: ${{ github.workspace }}/.nuitka-cache/ccache
+      # Without publishing, a compilation report (time of each module) is kept as an artifact.
+      NUITKA_REPORT_FILE: ${{ inputs.publish == false && 'nuitka-report.xml' || '' }}
     # Different VM images to compile in all SO and all Archs according to:
     # https://github.com/actions/runner-images
     # https://docs.github.com/en/actions/using-github-hosted-runners/using-github-hosted-runners/about-github-hosted-runners#standard-github-hosted-runners-for-public-repositories
@@ -326,7 +334,7 @@ jobs:
            
           # Build for Linux (x64)
           if [[ "${{ matrix.os }}" == *"linux"* ]] && [ "${{ runner.arch }}" == "X64" ]; then
-            docker run --rm --platform linux/amd64 -v ${{ github.workspace }}:/workspace -w /workspace -e NUITKA_CACHE_DIR=/workspace/.nuitka-cache -e CCACHE_DIR=/workspace/.nuitka-cache/ccache jaimetur/centos-amd64:7 bash -c '
+            docker run --rm --platform linux/amd64 -v ${{ github.workspace }}:/workspace -w /workspace -e NUITKA_CACHE_DIR=/workspace/.nuitka-cache -e CCACHE_DIR=/workspace/.nuitka-cache/ccache -e NUITKA_REPORT_FILE jaimetur/centos-amd64:7 bash -c '
                 export PATH="/workspace/.ccache-bin:${PATH}"
                 echo "================================================================================================="
                 echo "INFO    : INSTALLING REQUIREMENTS..."
@@ -370,6 +378,14 @@ jobs:
           fi
 
           echo "::endgroup::"
+
+      - name: 📊 Upload Nuitka compilation report (without publishing)
+        if: ${{ inputs.publish == false && matrix.compiler == 'nuitka' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuitka-report-${{ matrix.os }}
+          path: nuitka-report.xml
+          retention-days: 3
 
       - name: 🏷️ Extract TOOL_VERSION and ARCHIVE_PATH from build_info.txt
         shell: bash
@@ -474,6 +490,7 @@ jobs:
   # ==========================================================================================================================
   create-release:
     name: 🏷️ Create Release
+    if: ${{ inputs.publish != false }}
     needs:
       - build-binaries
       - build-docker
