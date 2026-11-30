@@ -1029,7 +1029,8 @@ button {
 }
 
 .selector-main {
-    flex: 999 1 560px;
+    /* The run and help column takes about a third of the width (2:1), below the form when there is no room. */
+    flex: 2 1 460px;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -1037,7 +1038,7 @@ button {
 }
 
 .selector-side {
-    flex: 1 1 280px;
+    flex: 1 1 320px;
     min-width: 0;
     display: flex;
     flex-direction: column;
