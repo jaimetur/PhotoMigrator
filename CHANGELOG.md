@@ -5,7 +5,7 @@
 ---
 
 ## Release: v5.0.0
-### Release Date: 2026-11-25
+### Release Date: 2026-12-01
   
 #### 🌟 New Features:
   - Added a marketing landing page in `landing/` (static HTML with screenshots of the new interfaces, ready for GitHub Pages or any static host) and `tools/CaptureLandingMedia.py` to regenerate its screenshots from a local test instance of the Web Interface. The Web Interface serves it at the site root `/` (included in the Docker image; `/landing` redirects there), the app opens at `/app/` (sign-in) and the login page links back to the website with a `Website` button and the logo. A language picker in its header (English by default) shows the website in any of the 9 languages of the Web Interface, with the screenshots of the Web Interface in that language (`tools/CaptureLandingMedia.py` captures them for every language), and keeps the choice for the app. The documentation viewer of the Web Interface (help with its navigation panel, README and release notes) is public, so the website links to it instead of GitHub; it is shown in English without partial interface translations, so browsers offer to translate the whole page into the reader's language.
