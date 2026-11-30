@@ -7,7 +7,7 @@
     <title>{{ tool_name }} Admin</title>
     <link rel="icon" href="/assets/ico/PhotoMigrator.ico?v=18" sizes="any">
     <link rel="apple-touch-icon" href="/assets/logos/logo_18_1024x1024.png?v=2">
-    <link rel="stylesheet" href="/static/style.css?v=20261125-v5-service2">
+    <link rel="stylesheet" href="/static/style.css?v={{ build_stamp }}">
 </head>
 <body class="admin-page">
 <main class="admin-wrapper">
@@ -1866,5 +1866,7 @@
         }, 30000);
     })();
 </script>
+<script>window.PM_BUILD = "{{ build_stamp }}";</script>
+<script src="/static/update_notice.js?v={{ build_stamp }}"></script>
 </body>
 </html>

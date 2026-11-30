@@ -6299,3 +6299,24 @@ msgstr "🚩 Vídeos falhados"
 
 msgid "🧾 Album Assoc Queue"
 msgstr "🧾 Fila de associações a álbuns"
+
+msgid "PhotoMigrator has been updated."
+msgstr "O PhotoMigrator foi atualizado."
+
+msgid "Reload the page to get the latest changes."
+msgstr "Recarregue a página para ver as alterações mais recentes."
+
+msgid "Reload"
+msgstr "Recarregar"
+
+msgid "Later"
+msgstr "Mais tarde"
+
+msgid "Google / iCloud"
+msgstr "Google / iCloud"
+
+msgid "Takeout folder (its ZIP files or the extracted folder)"
+msgstr "Pasta do Takeout (os seus ZIP ou a pasta extraída)"
+
+msgid "A Google Photos or iCloud Takeout: its ZIP files or the extracted folder. It is detected and processed first, then migrated."
+msgstr "Um Takeout do Google Fotos ou do iCloud: os seus ZIP ou a pasta extraída. É detetado e processado primeiro e depois migrado."

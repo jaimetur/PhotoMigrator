@@ -1648,8 +1648,15 @@ input[type="checkbox"].field__check:disabled {
 
 .service-picker {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--service-count, 5), minmax(0, 1fr));
     gap: 8px;
+}
+
+.service-option__sub {
+    margin-top: -4px;
+    font-size: 11px;
+    font-weight: 500;
+    opacity: 0.75;
 }
 
 .service-option {
@@ -4008,7 +4015,8 @@ body[data-theme="dark"] .tv-loc, body[data-theme="dark"] .tone-loc, body[data-th
 body[data-theme="dark"] .tv-tool, body[data-theme="dark"] .tone-tool, body[data-theme="dark"][data-tone="tool"] { --t-ink: #f9a8d4; }
 body[data-theme="dark"] .tv-upl, body[data-theme="dark"] .tone-upl, body[data-theme="dark"][data-tone="upl"] { --t-ink: #86efac; }
 
-.panel-shell { max-width: 1760px; }
+/* The pages use the whole width of the browser. */
+.panel-shell { max-width: none; }
 
 /* Sidebar */
 .sidebar {
@@ -4654,7 +4662,7 @@ body[data-theme="dark"] .web-dashboard .stats-card:nth-child(3) .stats-card__tit
 /* ==========================================================================
    Administration Panel (users edited in place, email, database, backups, logs)
    ========================================================================== */
-.admin-wrapper { width: 100%; max-width: 1760px; margin: 0 auto; padding: 24px 28px 40px; box-sizing: border-box; grid-template-columns: minmax(0, 1fr); }
+.admin-wrapper { width: 100%; max-width: none; margin: 0 auto; padding: 24px 28px 40px; box-sizing: border-box; grid-template-columns: minmax(0, 1fr); }
 .adm-panel, .adm-table-wrap { min-width: 0; max-width: 100%; }
 .admin-header__text { flex: 1; display: flex; flex-direction: column; }
 .admin-header__eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #e9d5ff; }
@@ -5439,4 +5447,46 @@ body[data-theme="dark"] .svc-stat--amber { background: rgba(245, 158, 11, 0.1); 
 .adm-copy-row code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1100px) {
     .adm-svc-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* A new version on the server: the notice that offers to reload (update_notice.js). */
+.update-notice {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: min(460px, calc(100vw - 40px));
+    padding: 14px 14px 14px 18px;
+    border: 1px solid #e9d5ff;
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 18px 40px -18px rgba(76, 29, 149, 0.55);
+    color: var(--text);
+}
+.update-notice__text { display: grid; gap: 2px; min-width: 0; font-size: 13.5px; }
+.update-notice__text span { color: var(--muted); }
+.update-notice .run-btn { height: 38px; padding: 0 16px; flex: 0 0 auto; }
+.update-notice__later {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+.update-notice__later:hover { color: var(--text); }
+@media (max-width: 560px) {
+    .update-notice { left: 12px; right: 12px; bottom: 12px; max-width: none; flex-wrap: wrap; }
+    .update-notice__text { flex: 1 1 100%; }
+}
+
+/* Source above target whenever their card is narrow (not only on small screens), so the service tiles keep their names. */
+.step-card__body:has(> .migration-endpoints) { container-type: inline-size; }
+@container (max-width: 900px) {
+    .migration-endpoints { grid-template-columns: 1fr; }
+    .migration-endpoints__arrow { padding-top: 0; justify-self: center; transform: rotate(90deg); }
 }

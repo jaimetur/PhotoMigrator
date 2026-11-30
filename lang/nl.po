@@ -6299,3 +6299,24 @@ msgstr "🚩 Mislukte video's"
 
 msgid "🧾 Album Assoc Queue"
 msgstr "🧾 Wachtrij albumkoppelingen"
+
+msgid "PhotoMigrator has been updated."
+msgstr "PhotoMigrator is bijgewerkt."
+
+msgid "Reload the page to get the latest changes."
+msgstr "Laad de pagina opnieuw voor de nieuwste wijzigingen."
+
+msgid "Reload"
+msgstr "Opnieuw laden"
+
+msgid "Later"
+msgstr "Later"
+
+msgid "Google / iCloud"
+msgstr "Google / iCloud"
+
+msgid "Takeout folder (its ZIP files or the extracted folder)"
+msgstr "Takeout-map (de ZIP-bestanden of de uitgepakte map)"
+
+msgid "A Google Photos or iCloud Takeout: its ZIP files or the extracted folder. It is detected and processed first, then migrated."
+msgstr "Een Takeout van Google Foto's of iCloud: de ZIP-bestanden of de uitgepakte map. Hij wordt herkend en eerst verwerkt, daarna gemigreerd."

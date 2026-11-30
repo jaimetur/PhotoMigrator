@@ -5893,3 +5893,24 @@ msgstr ""
 
 msgid "🧾 Album Assoc Queue"
 msgstr ""
+
+msgid "PhotoMigrator has been updated."
+msgstr ""
+
+msgid "Reload the page to get the latest changes."
+msgstr ""
+
+msgid "Reload"
+msgstr ""
+
+msgid "Later"
+msgstr ""
+
+msgid "Google / iCloud"
+msgstr ""
+
+msgid "Takeout folder (its ZIP files or the extracted folder)"
+msgstr ""
+
+msgid "A Google Photos or iCloud Takeout: its ZIP files or the extracted folder. It is detected and processed first, then migrated."
+msgstr ""

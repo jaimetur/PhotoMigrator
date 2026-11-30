@@ -7,7 +7,7 @@
     <title>PhotoMigrator</title>
     <link rel="icon" href="/assets/ico/PhotoMigrator.ico?v=18" sizes="any">
     <link rel="apple-touch-icon" href="/assets/logos/logo_18_1024x1024.png?v=2">
-    <link rel="stylesheet" href="/static/style.css?v=20261125-v5-service2">
+    <link rel="stylesheet" href="/static/style.css?v={{ build_stamp }}">
 </head>
 {% set is_home_view = active_page == 'features' and request.query_params.get('view') == 'home' %}
 <body data-theme="{{ initial_theme }}" data-page="{{ active_page }}" class="app-body{% if is_home_view %} is-home-view{% endif %}">
@@ -396,7 +396,7 @@
     </label>
 </template>
 
-<script src="/static/markdown_renderer.js"></script>
+<script src="/static/markdown_renderer.js?v={{ build_stamp }}"></script>
 <script>
     const ICLOUD_TAKEOUT_MODULE_LABEL = "iCLOUD TAKEOUT";
     const MODULE_TAB_NAMES = {
@@ -586,6 +586,8 @@
         {kind: "synology", label: "Synology", icon: "server", tone: "syn", section: "Synology Photos"},
         {kind: "immich", label: "Immich", icon: "image", tone: "imm", section: "Immich Photos"},
         {kind: "nextcloud", label: "NextCloud", icon: "cloud", tone: "nxc", section: "NextCloud Photos"},
+        // A Google Photos or iCloud Takeout is a local folder (or its ZIP files) that the migration detects and processes first.
+        {kind: "takeout", label: "Takeout", sublabel: "Google / iCloud", icon: "archive", tone: "gto", section: "", sourceOnly: true},
         {kind: "folder", label: "Folder", icon: "folder", tone: "loc", section: ""}
     ];
 
@@ -4336,10 +4338,14 @@
         const pushAssetMaxSizeField = byDest["push-asset-max-size-mb"];
         const immichUploadTimeoutField = byDest["immich-upload-timeout-seconds"];
 
-        const parseMigrationEndpoint = (rawValue, fallbackKind) => {
+        const isLocalEndpointKind = (kind) => kind === "folder" || kind === "takeout";
+
+        const parseMigrationEndpoint = (rawValue, fallbackKind, dest = "") => {
             const text = String(rawValue || "").trim();
             if (!text) return {kind: fallbackKind, account: "1", path: ""};
-            if (text.startsWith("/")) return {kind: "folder", account: "1", path: text};
+            // A source path that names a Takeout opens on the Takeout tile.
+            const localKind = dest === "source" && /takeout/i.test(text) ? "takeout" : "folder";
+            if (text.startsWith("/")) return {kind: localKind, account: "1", path: text};
 
             const synMatch = text.match(/^synology(?:-photos)?(?:-([123]))?$/i);
             if (synMatch) return {kind: "synology", account: synMatch[1] || "1", path: ""};
@@ -4350,11 +4356,11 @@
             const googleMatch = text.match(/^google(?:-?photos)?(?:-([123]))?$/i);
             if (googleMatch) return {kind: "google", account: googleMatch[1] || "1", path: ""};
 
-            return {kind: "folder", account: "1", path: text};
+            return {kind: localKind, account: "1", path: text};
         };
 
         const composeMigrationEndpoint = (state) => {
-            if (state.kind === "folder") return String(state.path || "").trim();
+            if (isLocalEndpointKind(state.kind)) return String(state.path || "").trim();
             if (state.kind === "synology") return `synology-photos-${state.account || "1"}`;
             if (state.kind === "immich") return `immich-photos-${state.account || "1"}`;
             if (state.kind === "nextcloud") return `nextcloud-photos-${state.account || "1"}`;
@@ -4395,9 +4401,11 @@
 
             const defaultKind = dest === "source" ? "synology" : "immich";
             const persistedState = uiState?.migration_endpoints?.[dest];
-            const parsedFromValue = parseMigrationEndpoint(stateValues[dest], defaultKind);
+            const parsedFromValue = parseMigrationEndpoint(stateValues[dest], defaultKind, dest);
+            // The Takeout tile is offered as a source only.
+            const startKind = persistedState?.kind || parsedFromValue.kind || defaultKind;
             migrationEndpointsState[dest] = {
-                kind: persistedState?.kind || parsedFromValue.kind || defaultKind,
+                kind: dest !== "source" && startKind === "takeout" ? "folder" : startKind,
                 account: String(persistedState?.account || parsedFromValue.account || "1"),
                 path: String(persistedState?.path || parsedFromValue.path || "")
             };
@@ -4413,7 +4421,9 @@
                 }
             };
 
-            MIGRATION_ENDPOINT_KINDS.forEach((kindMeta) => {
+            const endpointKinds = MIGRATION_ENDPOINT_KINDS.filter((kindMeta) => dest === "source" || !kindMeta.sourceOnly);
+            typePicker.style.setProperty("--service-count", String(endpointKinds.length));
+            endpointKinds.forEach((kindMeta) => {
                 const button = document.createElement("button");
                 button.type = "button";
                 const isSelected = migrationEndpointsState[dest].kind === kindMeta.kind;
@@ -4427,6 +4437,12 @@
                 const name = document.createElement("span");
                 name.textContent = kindMeta.label;
                 button.appendChild(name);
+                if (kindMeta.sublabel) {
+                    const sub = document.createElement("span");
+                    sub.className = "service-option__sub";
+                    sub.textContent = kindMeta.sublabel;
+                    button.appendChild(sub);
+                }
                 button.addEventListener("click", () => {
                     if (migrationEndpointsState[dest].kind === kindMeta.kind) return;
                     migrationEndpointsState[dest].kind = kindMeta.kind || defaultKind;
@@ -4438,13 +4454,14 @@
 
             const renderSecondary = () => {
                 secondaryWrap.innerHTML = "";
-                if (migrationEndpointsState[dest].kind === "folder") {
+                if (isLocalEndpointKind(migrationEndpointsState[dest].kind)) {
+                    const isTakeout = migrationEndpointsState[dest].kind === "takeout";
                     const pathRow = document.createElement("div");
                     pathRow.className = "input-row";
                     const pathInput = document.createElement("input");
                     pathInput.type = "text";
                     pathInput.className = "field__input";
-                    pathInput.placeholder = "Folder path";
+                    pathInput.placeholder = isTakeout ? "Takeout folder (its ZIP files or the extracted folder)" : "Folder path";
                     pathInput.setAttribute("aria-label", `${dest === "source" ? "Source" : "Target"} folder path`);
                     pathInput.value = migrationEndpointsState[dest].path || "";
                     pathInput.dataset.dest = dest;
@@ -4467,6 +4484,12 @@
                     });
                     pathRow.appendChild(browseBtn);
                     secondaryWrap.appendChild(pathRow);
+                    if (isTakeout) {
+                        const hint = document.createElement("p");
+                        hint.className = "arg-help migration-endpoint__hint";
+                        hint.textContent = "A Google Photos or iCloud Takeout: its ZIP files or the extracted folder. It is detected and processed first, then migrated.";
+                        secondaryWrap.appendChild(hint);
+                    }
                 } else {
                     const accountLabel = document.createElement("label");
                     accountLabel.className = "arg-label arg-label--small";
@@ -8051,6 +8074,8 @@
 
     boot();
 </script>
-{% if active_page == 'service' %}<script src="/static/service.js?v=20261125-v5-service2"></script>{% endif %}
+{% if active_page == 'service' %}<script src="/static/service.js?v={{ build_stamp }}"></script>{% endif %}
+<script>window.PM_BUILD = "{{ build_stamp }}";</script>
+<script src="/static/update_notice.js?v={{ build_stamp }}"></script>
 </body>
 </html>

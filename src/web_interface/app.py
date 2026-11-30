@@ -26,7 +26,7 @@ from urllib.parse import quote
 from zoneinfo import available_timezones
 
 from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile, status
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from html import escape as _html_escape
@@ -3595,6 +3595,29 @@ if LANDING_ROOT.is_dir():
     # The landing page itself is served at "/" (see home()); "/landing" redirects there. Only its media are static.
     app.mount("/landing/media", StaticFiles(directory=str(LANDING_ROOT / "media")), name="landing")
 templates = Jinja2Templates(directory=str(SRC_ROOT / "web_interface" / "html"))
+
+
+def _compute_build_stamp() -> str:
+    """Identifies the code this server serves: it changes whenever a source file, page, script or style changes.
+
+    The pages version their static files with it (browsers never keep an old copy) and compare it with /version.json
+    to offer a reload when the server is updated while they are open."""
+    digest = hashlib.sha1(f"{TOOL_VERSION}|{TOOL_DATE}".encode("utf-8"))
+    for path in sorted(SRC_ROOT.rglob("*")):
+        if path.suffix in {".py", ".html", ".js", ".css"} and "__pycache__" not in path.parts and path.is_file():
+            digest.update(str(path.relative_to(SRC_ROOT)).encode("utf-8"))
+            digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
+
+
+BUILD_STAMP = _compute_build_stamp()
+templates.env.globals["build_stamp"] = BUILD_STAMP
+
+
+@app.get("/version.json", include_in_schema=False)
+def version_json() -> JSONResponse:
+    """The build the server serves now (the same stamp as window.PM_BUILD of the pages). Never cached."""
+    return JSONResponse({"build": BUILD_STAMP, "version": TOOL_VERSION, "date": TOOL_DATE}, headers={"Cache-Control": "no-store"})
 
 
 LANG_JS_PATH = PROJECT_ROOT / "lang" / "i18n.js"
