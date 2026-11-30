@@ -281,6 +281,16 @@ jobs:
         run: |
           if [[ "${{ runner.os }}" == "macOS" ]]; then brew install ccache; else sudo apt-get install -y ccache; fi
 
+      # The CentOS 7 container of linux-x64 has no ccache: the static binary of the ccache project, used inside it.
+      - name: 🧰 Download ccache (Linux x64 container)
+        if: matrix.compiler == 'nuitka' && runner.os == 'Linux' && runner.arch == 'X64'
+        shell: bash
+        run: |
+          mkdir -p .ccache-bin
+          curl -fsSL https://github.com/ccache/ccache/releases/download/v4.14.3/ccache-4.14.3-linux-x86_64-musl-static.tar.xz \
+            | tar -xJ --strip-components=1 -C .ccache-bin ccache-4.14.3-linux-x86_64-musl-static/ccache
+          .ccache-bin/ccache --version | head -1
+
       # Install dependencies
       - name: 📦 Install dependencies
         run: |
@@ -317,6 +327,7 @@ jobs:
           # Build for Linux (x64)
           if [[ "${{ matrix.os }}" == *"linux"* ]] && [ "${{ runner.arch }}" == "X64" ]; then
             docker run --rm --platform linux/amd64 -v ${{ github.workspace }}:/workspace -w /workspace -e NUITKA_CACHE_DIR=/workspace/.nuitka-cache -e CCACHE_DIR=/workspace/.nuitka-cache/ccache jaimetur/centos-amd64:7 bash -c '
+                export PATH="/workspace/.ccache-bin:${PATH}"
                 echo "================================================================================================="
                 echo "INFO    : INSTALLING REQUIREMENTS..."
                 echo "================================================================================================="
