@@ -5914,3 +5914,30 @@ msgstr ""
 
 msgid "A Google Photos or iCloud Takeout: its ZIP files or the extracted folder. It is detected and processed first, then migrated."
 msgstr ""
+
+msgid "About PhotoMigrator"
+msgstr ""
+
+msgid "Photo library migration"
+msgstr ""
+
+msgid "Move photos, videos and albums between Google Takeout, iCloud, Google Photos, Synology, Immich, NextCloud and local folders."
+msgstr ""
+
+msgid "Version"
+msgstr ""
+
+msgid "Release date"
+msgstr ""
+
+msgid "Author"
+msgstr ""
+
+msgid "Project"
+msgstr ""
+
+msgid "License"
+msgstr ""
+
+msgid "PhotoMigrator logo"
+msgstr ""

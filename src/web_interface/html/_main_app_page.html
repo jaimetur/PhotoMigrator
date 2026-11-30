@@ -14,11 +14,14 @@
 <div class="app-shell">
     <aside class="sidebar" id="app-sidebar" aria-label="Main navigation">
         <div class="sidebar__brand">
-            <img class="sidebar__logo" src="/assets/logos/logo_18_1024x1024.png?v=18" alt="">
-            <div class="sidebar__brand-text">
-                <span class="sidebar__name">PhotoMigrator</span>
-                <span class="sidebar__version">{{ tool_version }} · {{ tool_date }}</span>
-            </div>
+            {# The logo and the name open the About window. #}
+            <button type="button" class="sidebar__brand-button" id="about-open" aria-haspopup="dialog" title="About PhotoMigrator">
+                <img class="sidebar__logo" src="/assets/logos/logo_18_1024x1024.png?v=18" alt="">
+                <span class="sidebar__brand-text">
+                    <span class="sidebar__name">PhotoMigrator</span>
+                    <span class="sidebar__version">{{ tool_version }} · {{ tool_date }}</span>
+                </span>
+            </button>
             <button type="button" class="icon-btn sidebar__close" id="sidebar-close" aria-label="Close menu"><span class="ico" data-icon="close"></span></button>
         </div>
         <nav class="side-nav">
@@ -280,6 +283,33 @@
     </main>
 </div>
 
+{# About PhotoMigrator: version, author, links and license (opened from the logo or the name in the sidebar). #}
+<dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title">
+    <img class="about-dialog__logo" src="/assets/logos/logo_18_1024x1024.png?v=18" alt="PhotoMigrator logo" width="88" height="88">
+    <p class="about-dialog__eyebrow">Photo library migration</p>
+    <h2 id="about-title" class="about-dialog__title">PhotoMigrator</h2>
+    <p class="about-dialog__summary">Move photos, videos and albums between Google Takeout, iCloud, Google Photos, Synology, Immich, NextCloud and local folders.</p>
+    <dl class="about-dialog__details">
+        <dt>Version</dt><dd>{{ tool_version }} <span class="about-dialog__build" data-no-i18n>(build {{ build_stamp }})</span></dd>
+        <dt>Release date</dt><dd data-no-i18n>{{ tool_date }}</dd>
+        <dt>Author</dt><dd data-no-i18n>Jaime Tur (@jaimetur)</dd>
+        <dt>Project</dt><dd><a href="/" target="_blank" rel="noopener">Website</a> · <a href="https://github.com/jaimetur/PhotoMigrator" target="_blank" rel="noopener noreferrer">GitHub</a></dd>
+        <dt>Documentation</dt><dd><a href="/docs/view/help" target="_blank" rel="noopener">Help</a> · <a href="/docs/view/readme" target="_blank" rel="noopener">Readme</a> · <a href="/docs/view/changelog" target="_blank" rel="noopener">Release notes</a> · <a href="/docs/view/roadmap" target="_blank" rel="noopener">Roadmap</a></dd>
+        <dt>License</dt><dd><a href="https://github.com/jaimetur/PhotoMigrator/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GNU GPL v3</a></dd>
+    </dl>
+    <p class="about-dialog__copyright" data-no-i18n>© 2024-{{ tool_date[:4] }} Jaime Tur (@jaimetur)</p>
+    <form method="dialog" class="about-dialog__actions"><button type="submit" class="run-btn run-btn--primary" autofocus>Close</button></form>
+</dialog>
+<script>
+    (function () {
+        const dialog = document.getElementById("about-dialog");
+        const opener = document.getElementById("about-open");
+        if (!dialog || !opener) return;
+        opener.addEventListener("click", () => dialog.showModal());
+        // A click outside the window closes it (Escape and Close already do).
+        dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+    })();
+</script>
 <dialog id="folder-dialog" class="folder-dialog">
     <div class="folder-dialog__header">
         <h3 id="folder-dialog-title">Select folder</h3>

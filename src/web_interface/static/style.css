@@ -5498,3 +5498,39 @@ body[data-theme="dark"] .svc-stat--amber { background: rgba(245, 158, 11, 0.1); 
 
 /* Source and target tiles share one height (the Takeout tile has a second line), so both Account fields line up. */
 .migration-endpoint__type .service-option { min-height: 108px; justify-content: center; }
+
+/* The logo and the name of the sidebar open the About window. */
+.sidebar__brand-button {
+    display: flex; align-items: center; gap: 12px; flex: 1 1 auto; min-width: 0;
+    margin: -4px; padding: 4px; border: 0; border-radius: 12px;
+    background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.sidebar__brand-button:hover { background: rgba(255, 255, 255, 0.08); }
+.sidebar__brand-button:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.sidebar__brand-button .sidebar__brand-text { display: flex; flex-direction: column; min-width: 0; }
+
+/* About PhotoMigrator */
+.about-dialog {
+    width: min(440px, calc(100vw - 32px)); padding: 28px 28px 22px;
+    border: 0; border-radius: 20px; background: var(--surface); color: var(--text);
+    box-shadow: 0 30px 80px -20px rgba(30, 27, 75, 0.55); text-align: center;
+}
+.about-dialog::backdrop { background: rgba(15, 12, 40, 0.5); }
+.about-dialog__logo { display: block; width: 88px; height: 88px; margin: 0 auto 12px; border-radius: 22px; }
+.about-dialog__eyebrow { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #7c3aed; }
+.about-dialog__title { margin: 2px 0 6px; font-size: 24px; }
+.about-dialog__summary { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.about-dialog__details {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 16px; margin: 0;
+    padding: 14px 4px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    text-align: left; font-size: 13.5px;
+}
+.about-dialog__details dt { color: var(--muted); }
+.about-dialog__details dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.about-dialog__details a { color: #7c3aed; text-decoration: none; }
+.about-dialog__details a:hover { text-decoration: underline; }
+body[data-theme="dark"] .about-dialog__details a, body[data-theme="dark"] .about-dialog__eyebrow { color: #c4b5fd; }
+.about-dialog__build { color: var(--muted); font-size: 12px; }
+.about-dialog__copyright { margin: 12px 0 14px; color: var(--muted); font-size: 12px; }
+.about-dialog__actions { display: flex; justify-content: center; margin: 0; }
+.about-dialog__actions .run-btn { min-width: 120px; justify-content: center; }

@@ -6320,3 +6320,30 @@ msgstr "Takeout 文件夹（其 ZIP 文件或解压后的文件夹）"
 
 msgid "A Google Photos or iCloud Takeout: its ZIP files or the extracted folder. It is detected and processed first, then migrated."
 msgstr "Google 相册或 iCloud 的 Takeout：其 ZIP 文件或解压后的文件夹。会先被检测并处理，然后再迁移。"
+
+msgid "About PhotoMigrator"
+msgstr "关于 PhotoMigrator"
+
+msgid "Photo library migration"
+msgstr "照片库迁移"
+
+msgid "Move photos, videos and albums between Google Takeout, iCloud, Google Photos, Synology, Immich, NextCloud and local folders."
+msgstr "在 Google Takeout、iCloud、Google 相册、Synology、Immich、NextCloud 和本地文件夹之间移动照片、视频和相册。"
+
+msgid "Version"
+msgstr "版本"
+
+msgid "Release date"
+msgstr "发布日期"
+
+msgid "Author"
+msgstr "作者"
+
+msgid "Project"
+msgstr "项目"
+
+msgid "License"
+msgstr "许可证"
+
+msgid "PhotoMigrator logo"
+msgstr "PhotoMigrator 标志"

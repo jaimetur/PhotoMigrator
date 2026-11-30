@@ -37,6 +37,7 @@ The web interface is a visual layer on top of the CLI: you choose options on scr
 - `Cloud service > My tasks` when the server offers the cloud service: migrations and Takeout processing that run on the server, with resumable uploads, quote, payment, progress and download (see [Cloud service](13-cloud-service.md)).
 - `Activity` (with a `Running` badge while a job runs) and `Settings`.
 - Links to `Help`, `Readme`, `Release Notes` and `Roadmap`, your user, the `Admin Panel` (admins only) and `Logout`.
+- The logo and the name at the top open `About PhotoMigrator`: version and build, release date, author, links to the website, GitHub and the documentation, and the license.
 - On a phone, the sidebar opens from the menu button in the top bar.
 
 ### 2. Home
