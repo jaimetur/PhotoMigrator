@@ -856,10 +856,6 @@ def compile(compiler='pyinstaller', compile_in_one_file=COMPILE_IN_ONE_FILE):
         else:
             nuitka_command.extend([rf'--onefile-tempdir-spec=%TEMP%\{TOOL_NAME_WITH_VERSION_OS_ARCH}'])
 
-        # Windows x64: MinGW gcc (downloaded by Nuitka) with ccache; MSVC with clcache took minutes even when every file was cached.
-        if OPERATING_SYSTEM == 'windows' and platform.machine() in ('AMD64', 'x86_64'):
-            nuitka_command.append('--mingw64')
-
         # Optional compilation report (the time Nuitka spends on each module), asked by the GitHub build.
         if os.environ.get('NUITKA_REPORT_FILE'):
             nuitka_command.append(f"--report={os.environ['NUITKA_REPORT_FILE']}")
