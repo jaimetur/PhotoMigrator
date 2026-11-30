@@ -1167,6 +1167,13 @@ button {
     padding-top: 0;
 }
 
+/* In a grid of toggles every item keeps its top line, the first one too, so the first row lines up. */
+.step-card__body.toggle-grid > .arg-row:first-child,
+.step-card__body.toggle-grid > input[type="hidden"] + .arg-row {
+    border-top: 1px solid var(--border-soft);
+    padding-top: 14px;
+}
+
 .arg-row--toggle {
     grid-template-columns: auto minmax(0, 1fr);
     column-gap: 14px;
