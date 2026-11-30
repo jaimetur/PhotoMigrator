@@ -5490,3 +5490,6 @@ body[data-theme="dark"] .svc-stat--amber { background: rgba(245, 158, 11, 0.1); 
     .migration-endpoints { grid-template-columns: 1fr; }
     .migration-endpoints__arrow { padding-top: 0; justify-self: center; transform: rotate(90deg); }
 }
+
+/* Source and target tiles share one height (the Takeout tile has a second line), so both Account fields line up. */
+.migration-endpoint__type .service-option { min-height: 108px; justify-content: center; }

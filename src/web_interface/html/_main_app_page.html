@@ -4790,11 +4790,19 @@
         migration.appendChild(migrationText);
         const route = document.createElement("div");
         route.className = "home-feature__route";
-        const sourceState = uiState?.migration_endpoints?.source || {kind: "synology"};
-        const targetState = uiState?.migration_endpoints?.target || {kind: "immich"};
+        // The endpoints chosen last; without them, those of the --source/--target values (a path that names a Takeout is a Takeout).
+        const endpointFromValue = (value, dest, fallbackKind) => {
+            const text = String(value || "").trim();
+            if (!text) return {kind: fallbackKind};
+            const cloud = text.match(/^(google|synology|immich|nextcloud)/i);
+            if (cloud) return {kind: cloud[1].toLowerCase()};
+            return {kind: dest === "source" && /takeout/i.test(text) ? "takeout" : "folder"};
+        };
+        const sourceState = uiState?.migration_endpoints?.source || endpointFromValue(stateValues?.source, "source", "synology");
+        const targetState = uiState?.migration_endpoints?.target || endpointFromValue(stateValues?.target, "target", "immich");
         const endpointChip = (label, state) => {
             const kindMeta = MIGRATION_ENDPOINT_KINDS.find((item) => item.kind === state.kind) || MIGRATION_ENDPOINT_KINDS[0];
-            const name = kindMeta.section || "Local folder";
+            const name = kindMeta.section || (kindMeta.kind === "takeout" ? `Takeout (${kindMeta.sublabel})` : "Local folder");
             return `<div class="route-chip"><span class="route-chip__icon tv-${kindMeta.tone}">${iconSvg(kindMeta.icon)}</span><span><span class="route-chip__label">${label}</span><span class="route-chip__name">${escapeHtml(name)}</span></span></div>`;
         };
         route.innerHTML = `${endpointChip("Source", sourceState)}<span class="route-arrow">${iconSvg("chevronDown")}</span>${endpointChip("Target", targetState)}`;
