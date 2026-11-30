@@ -809,8 +809,9 @@ def compile(compiler='pyinstaller', compile_in_one_file=COMPILE_IN_ONE_FILE):
             '--jobs=4',
             '--assume-yes-for-downloads',
             '--enable-plugin=tk-inter',
-            '--disable-cache=ccache',
-            '--lto=yes',
+            # The C compiler cache (ccache, clcache) is kept between GitHub builds (see build_all.yml).
+            # Without link-time optimization the final link takes seconds instead of 7-14 minutes.
+            '--lto=no',
             '--nofollow-imports',
             '--nofollow-import-to=unused_module',
             '--include-package=rich',

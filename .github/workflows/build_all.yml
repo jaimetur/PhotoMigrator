@@ -200,6 +200,9 @@ jobs:
   # ==========================================================================================================================
   build-binaries:
     name: ▶️ Build Binaries
+    env:
+      NUITKA_CACHE_DIR: ${{ github.workspace }}/.nuitka-cache
+      CCACHE_DIR: ${{ github.workspace }}/.nuitka-cache/ccache
     # Different VM images to compile in all SO and all Archs according to:
     # https://github.com/actions/runner-images
     # https://docs.github.com/en/actions/using-github-hosted-runners/using-github-hosted-runners/about-github-hosted-runners#standard-github-hosted-runners-for-public-repositories
@@ -253,11 +256,30 @@ jobs:
         with:
           token: ${{ secrets.TOKEN_GITHUB }}
 
-      # Set up Python
+      # Set up Python (the pip downloads are cached between runs)
       - name: 🐍 Set up Python
         uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # Nuitka cache (compiled C objects via ccache/clcache, bytecode and downloaded tools) kept between runs,
+      # so only the C files that changed are compiled again.
+      - name: 🗄️ Restore Nuitka cache
+        uses: actions/cache@v6
+        with:
+          path: .nuitka-cache
+          key: nuitka-${{ matrix.os }}-${{ matrix.compiler }}-py${{ matrix.python }}-${{ hashFiles('requirements.txt') }}-${{ github.sha }}
+          restore-keys: |
+            nuitka-${{ matrix.os }}-${{ matrix.compiler }}-py${{ matrix.python }}-${{ hashFiles('requirements.txt') }}-
+            nuitka-${{ matrix.os }}-${{ matrix.compiler }}-py${{ matrix.python }}-
+
+      - name: 🧰 Install ccache (Linux arm64 and macOS)
+        if: matrix.compiler == 'nuitka' && ((runner.os == 'Linux' && runner.arch == 'ARM64') || runner.os == 'macOS')
+        shell: bash
+        run: |
+          if [[ "${{ runner.os }}" == "macOS" ]]; then brew install ccache; else sudo apt-get install -y ccache; fi
 
       # Install dependencies
       - name: 📦 Install dependencies
@@ -294,7 +316,7 @@ jobs:
            
           # Build for Linux (x64)
           if [[ "${{ matrix.os }}" == *"linux"* ]] && [ "${{ runner.arch }}" == "X64" ]; then
-            docker run --rm --platform linux/amd64 -v ${{ github.workspace }}:/workspace -w /workspace jaimetur/centos-amd64:7 bash -c '
+            docker run --rm --platform linux/amd64 -v ${{ github.workspace }}:/workspace -w /workspace -e NUITKA_CACHE_DIR=/workspace/.nuitka-cache -e CCACHE_DIR=/workspace/.nuitka-cache/ccache jaimetur/centos-amd64:7 bash -c '
                 echo "================================================================================================="
                 echo "INFO    : INSTALLING REQUIREMENTS..."
                 echo "================================================================================================="
