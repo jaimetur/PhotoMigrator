@@ -582,12 +582,13 @@
     };
 
     const MIGRATION_ENDPOINT_KINDS = [
+        // A Google Photos or iCloud Takeout is a local folder (or its ZIP files) that the migration detects and processes
+        // first. It is the first source and the default one.
+        {kind: "takeout", label: "Takeout", sublabel: "Google / iCloud", icon: "archive", tone: "gto", section: "", sourceOnly: true},
         {kind: "google", label: "Google", icon: "cloud", tone: "gph", section: "Google Photos"},
         {kind: "synology", label: "Synology", icon: "server", tone: "syn", section: "Synology Photos"},
         {kind: "immich", label: "Immich", icon: "image", tone: "imm", section: "Immich Photos"},
         {kind: "nextcloud", label: "NextCloud", icon: "cloud", tone: "nxc", section: "NextCloud Photos"},
-        // A Google Photos or iCloud Takeout is a local folder (or its ZIP files) that the migration detects and processes first.
-        {kind: "takeout", label: "Takeout", sublabel: "Google / iCloud", icon: "archive", tone: "gto", section: "", sourceOnly: true},
         {kind: "folder", label: "Folder", icon: "folder", tone: "loc", section: ""}
     ];
 
@@ -1463,66 +1464,103 @@
         return firstSentence(translateHelpLine(first, options.clientName), options.maxLength || 200);
     }
 
+    // Options (--flag), placeholders (<SOURCE>) and quoted values ('Album_1') of a help text, shown as code.
+    const HELP_CODE_PATTERN = /(--[a-z0-9][\w-]*(?:=[^\s,;)]+)?|<[A-Z][A-Z_]*>|'[^'\s][^']{0,40}')/g;
+
     function helpNode(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
-        node.textContent = text;
+        String(text ?? "").split(HELP_CODE_PATTERN).forEach((part, index) => {
+            if (!part) return;
+            if (index % 2) node.appendChild(Object.assign(document.createElement("code"), {className: "help-card__code", textContent: part}));
+            else node.appendChild(document.createTextNode(part));
+        });
         node.setAttribute("data-no-i18n", "");
         return node;
     }
+
+    // A help line of several sentences, cut into sentences (". " before a capital, or "。" in Chinese and Japanese).
+    const HELP_SENTENCE_BREAK = /(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ¿¡<'"(])|(?<=[。！？])(?=\S)/u;
 
     function formatDescriptionHtml(mainField, optionalFields = [], options = {}) {
         const clientName = String(options.clientName || "").trim();
         const lines = String(uiHelpText(mainField) || "").replace(/\r\n/g, "\n").split("\n").map((line) => line.trim()).filter(Boolean);
         const root = document.createElement("div");
         root.className = "help-card";
+        // Each line is translated whole (the catalogs hold whole lines), then the English line and its translation are
+        // cut into sentences; when both give as many sentences they pair up, else the line stays whole.
+        const units = [];
+        lines.forEach((line, source) => {
+            const translated = translateHelpLine(line, clientName);
+            const english = line.split(HELP_SENTENCE_BREAK);
+            const local = translated === line ? english : String(translated).split(HELP_SENTENCE_BREAK);
+            if (english.length > 1 && local.length === english.length) english.forEach((en, index) => units.push({en, text: local[index], source}));
+            else units.push({en: line, text: translated, source});
+        });
         const summary = [];
         const bullets = [];
         const examples = [];
         const important = [];
-        lines.forEach((line) => {
+        units.forEach((unit) => {
+            const line = unit.en;
             const example = line.match(/^Examples?:\s*(.*)$/i);
             if (example) {
                 if (example[1]) examples.push(example[1]);
                 return;
             }
             if (/^(IMPORTANT|NOTE)(?:!+)?\s*:/i.test(line)) {
-                important.push(line.replace(/^(IMPORTANT|NOTE)(?:!+)?\s*:\s*/i, ""));
+                important.push({en: line, text: String(unit.text).replace(/^[^:：]{1,24}[:：]\s*/, ""), source: unit.source});
                 return;
             }
+            // The sentences after IMPORTANT: on the same line belong to the warning.
+            const lastImportant = important[important.length - 1];
+            if (lastImportant && lastImportant.source === unit.source) {
+                lastImportant.text += ` ${unit.text}`;
+                return;
+            }
+            // A line that goes on with the sentence of the previous one (lower case, or the previous one did not end it).
+            const continues = (items) => {
+                const last = items[items.length - 1];
+                return Boolean(last) && (/^[a-z(]/.test(line) || !/[.:!?)。]$/.test(last[last.length - 1].en));
+            };
             if (/^[-•·]\s+/.test(line) || /^\d+\)\s+/.test(line)) {
-                bullets.push(line.replace(/^[-•·]\s+/, ""));
+                bullets.push([{en: line, text: String(unit.text).replace(/^[-•·]\s+/, "")}]);
                 return;
             }
-            if (bullets.length || examples.length) {
-                if (bullets.length && !/^[A-Z]/.test(line)) bullets[bullets.length - 1] += ` ${line}`;
-                else if (/^--?\w/.test(line) || /^\.?\//.test(line)) examples.push(line);
-                else bullets.push(line);
+            if (examples.length && (/^--?\w/.test(line) || /^\.?\//.test(line))) {
+                examples.push(line);
                 return;
             }
-            summary.push(line);
+            // The first sentence is the summary; every other one is an item of the list of details.
+            if (!bullets.length && (!summary.length || continues([summary]))) {
+                summary.push(unit);
+                return;
+            }
+            if (continues(bullets)) bullets[bullets.length - 1].push(unit);
+            else bullets.push([unit]);
         });
 
-        if (summary.length) {
-            const p = document.createElement("p");
-            p.className = "help-card__summary";
-            summary.forEach((line, index) => {
-                if (index) p.appendChild(document.createTextNode(" "));
-                p.appendChild(helpNode("span", "", translateHelpLine(line, clientName)));
+        const helpParagraph = (tag, className, parts) => {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            parts.forEach((part, index) => {
+                if (index) node.appendChild(document.createTextNode(" "));
+                node.appendChild(helpNode("span", "", part.text));
             });
-            root.appendChild(p);
-        }
+            return node;
+        };
+        if (summary.length) root.appendChild(helpParagraph("p", "help-card__summary", summary));
         if (bullets.length) {
             const ul = document.createElement("ul");
             ul.className = "help-card__list";
-            bullets.forEach((line) => ul.appendChild(helpNode("li", "", translateHelpLine(line, clientName))));
+            bullets.forEach((parts) => ul.appendChild(helpParagraph("li", "", parts)));
             root.appendChild(ul);
         }
-        important.forEach((line) => {
+        important.forEach((part) => {
             const box = document.createElement("p");
             box.className = "help-card__important";
             box.appendChild(iconElement("alert"));
-            box.appendChild(helpNode("span", "", translateHelpLine(line, clientName)));
+            box.appendChild(helpNode("span", "", part.text));
             root.appendChild(box);
         });
         if (examples.length) {
@@ -4399,7 +4437,7 @@
             hidden.type = "hidden";
             hidden.dataset.dest = dest;
 
-            const defaultKind = dest === "source" ? "synology" : "immich";
+            const defaultKind = dest === "source" ? "takeout" : "immich";
             const persistedState = uiState?.migration_endpoints?.[dest];
             const parsedFromValue = parseMigrationEndpoint(stateValues[dest], defaultKind, dest);
             // The Takeout tile is offered as a source only.
@@ -4798,7 +4836,7 @@
             if (cloud) return {kind: cloud[1].toLowerCase()};
             return {kind: dest === "source" && /takeout/i.test(text) ? "takeout" : "folder"};
         };
-        const sourceState = uiState?.migration_endpoints?.source || endpointFromValue(stateValues?.source, "source", "synology");
+        const sourceState = uiState?.migration_endpoints?.source || endpointFromValue(stateValues?.source, "source", "takeout");
         const targetState = uiState?.migration_endpoints?.target || endpointFromValue(stateValues?.target, "target", "immich");
         const endpointChip = (label, state) => {
             const kindMeta = MIGRATION_ENDPOINT_KINDS.find((item) => item.kind === state.kind) || MIGRATION_ENDPOINT_KINDS[0];
