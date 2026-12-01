@@ -812,7 +812,8 @@ jobs:
         with:
           tag_name: v${{ env.TOOL_VERSION }}
           name: v${{ env.TOOL_VERSION }}
-          # target_commitish: main
+          # The tag goes on the commit this run built (the release branch it was launched from), not on main.
+          target_commitish: ${{ github.sha }}
           discussion_category_name: Announcements
           draft: false
           prerelease: false
@@ -831,7 +832,8 @@ jobs:
         with:
           tag_name: v${{ env.TOOL_VERSION }}
           name: v${{ env.TOOL_VERSION }}
-          # target_commitish: main
+          # The tag goes on the commit this run built (the release branch it was launched from), not on main.
+          target_commitish: ${{ github.sha }}
           # discussion_category_name: Announcements  # Descomenta si también quieres discusión en prerelease
           draft: false
           prerelease: true
