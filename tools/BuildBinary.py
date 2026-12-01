@@ -712,6 +712,8 @@ def compile(compiler='pyinstaller', compile_in_one_file=COMPILE_IN_ONE_FILE):
         # The logo and icon of the Desktop GUI (window, taskbar and sidebar), and the icon of the executable itself.
         pyinstaller_command.extend(("--add-data", "assets/logos/logo_18_0256x0256.png:assets/logos"))
         pyinstaller_command.extend(("--add-data", "assets/ico/PhotoMigrator.ico:assets/ico"))
+        # The Config.ini template, for the settings editors of the Desktop GUI and the Terminal TUI.
+        pyinstaller_command.extend(("--add-data", "Config.ini:."))
         if OPERATING_SYSTEM == 'windows':
             pyinstaller_command.extend(("--icon", "assets/ico/PhotoMigrator.ico"))
         # Rich resolves Unicode tables dynamically at runtime; force-include them in frozen binaries.
@@ -828,6 +830,8 @@ def compile(compiler='pyinstaller', compile_in_one_file=COMPILE_IN_ONE_FILE):
             # The logo and icon of the Desktop GUI (window, taskbar and sidebar).
             '--include-data-file=assets/logos/logo_18_0256x0256.png=assets/logos/logo_18_0256x0256.png',
             '--include-data-file=assets/ico/PhotoMigrator.ico=assets/ico/PhotoMigrator.ico',
+            # The Config.ini template, for the settings editors of the Desktop GUI and the Terminal TUI.
+            '--include-data-file=Config.ini=Config.ini',
 
             f'--windows-icon-from-ico=./assets/ico/PhotoMigrator.ico',
             f'--copyright={COPYRIGHT_TEXT}',

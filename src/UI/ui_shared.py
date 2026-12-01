@@ -1165,6 +1165,12 @@ def _load_default_config_template(project_root: Path, config_path: Path | None =
         candidates.append(Path(launch_cwd) / "Config.ini")
     if config_path is not None:
         candidates.append(Path(config_path))
+    # The template bundled inside the Nuitka/PyInstaller binaries, when none is found next to the program.
+    try:
+        from Utils.StandaloneUtils import resolve_internal_path
+        candidates.append(Path(resolve_internal_path("Config.ini")))
+    except Exception:
+        pass
     seen: set[Path] = set()
     for candidate in candidates:
         candidate = Path(candidate)

@@ -12,11 +12,12 @@ on:
       compiler:
         description: "Select Compiler:"
         required: true
-        default: "nuitka"
+        # PyInstaller (with its bootloader built here) is the default: 1-5 minutes per platform against 4-10 with Nuitka.
+        default: "pyinstaller"
         type: choice
         options:
-          - nuitka
           - pyinstaller
+          - nuitka
       compilation_mode:
         description: "Select Compilation Mode:"
         required: true
@@ -138,7 +139,7 @@ jobs:
             macos_arm64="true"
             windows_x64="true"
             windows_arm64="true"
-            compiler="nuitka"
+            compiler="pyinstaller"
             compilation_mode="onefile"
             build_mode="default"
             python="3.12"

@@ -3118,6 +3118,9 @@ if TEXTUAL_AVAILABLE:
             row_classes: str = "field-row",
         ) -> Horizontal:
             normalized_options = [(str(label_text), str(option_value)) for label_text, option_value in options]
+            # Textual refuses a selector without options: an empty list shows "None" instead of stopping the TUI.
+            if not normalized_options:
+                normalized_options = [("None", "")]
             current_value = str(value or "")
             if current_value and all(option_value != current_value for _, option_value in normalized_options):
                 normalized_options = [*normalized_options, (current_value, current_value)]
