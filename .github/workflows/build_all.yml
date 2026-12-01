@@ -206,6 +206,11 @@ jobs:
   # ==========================================================================================================================
   build-binaries:
     name: ▶️ Build Binaries
+    # id-token and attestations: the published binaries get a signed build provenance (Sigstore, no account needed).
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     env:
       NUITKA_CACHE_DIR: ${{ github.workspace }}/.nuitka-cache
       CCACHE_DIR: ${{ github.workspace }}/.nuitka-cache/ccache
@@ -305,6 +310,17 @@ jobs:
           python3 -m pip install --upgrade pip
           python3 -m pip install -r requirements.txt
 
+      # The prebuilt bootloader of PyInstaller is the same for everyone (malware built with PyInstaller too), so antivirus
+      # tools flag it; a bootloader compiled here has its own signature.
+      - name: 🧱 Build the PyInstaller bootloader from source
+        if: matrix.compiler == 'pyinstaller' && !(runner.os == 'Linux' && runner.arch == 'X64')
+        shell: bash
+        env:
+          PYINSTALLER_COMPILE_BOOTLOADER: "1"
+        run: |
+          PYINSTALLER_VERSION=$(python3 -m pip show pyinstaller | awk '/^Version:/{print $2}')
+          python3 -m pip install --force-reinstall --no-deps --no-binary pyinstaller "pyinstaller==${PYINSTALLER_VERSION}"
+
       - name: ▶️ DEFAULT IMAGES MODE - Build for All Operating System (Linux, MacOS, Windows) and All Architectures (x64, arm64) using default images for each plattform
         if: matrix.build_mode == 'default'
         shell: bash
@@ -341,6 +357,11 @@ jobs:
                 echo "================================================================================================="
                 python3 -m pip install --upgrade pip
                 python3 -m pip install -r requirements.txt
+                if [ "${{ matrix.compiler }}" = "pyinstaller" ]; then
+                    echo "INFO    : BUILDING THE PYINSTALLER BOOTLOADER FROM SOURCE..."
+                    PYINSTALLER_VERSION=$(python3 -m pip show pyinstaller | awk "/^Version:/{print \$2}")
+                    PYINSTALLER_COMPILE_BOOTLOADER=1 python3 -m pip install --force-reinstall --no-deps --no-binary pyinstaller "pyinstaller==${PYINSTALLER_VERSION}"
+                fi
                 echo "================================================================================================="
                 echo "INFO    : INSTALLED VERSIONS..."
                 echo "================================================================================================="
@@ -448,6 +469,33 @@ jobs:
         with:
           name: ${{ env.ZIP_FILE }}
           path: ${{ env.ZIP_FILE }}
+
+      # Without publishing, the Windows executable is scanned with Microsoft Defender (exit code 2 = threat found).
+      - name: 🛡️ Scan the Windows binary with Microsoft Defender (without publishing)
+        if: ${{ inputs.publish == false && runner.os == 'Windows' }}
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $mp = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1
+          if (-not $mp) { $mp = Get-Item "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -ErrorAction SilentlyContinue }
+          if (-not $mp) { Write-Host "Microsoft Defender is not available on this runner."; exit 0 }
+          & $mp.FullName -SignatureUpdate | Out-Host
+          Get-ChildItem "${{ matrix.compiler }}_dist" -Recurse -Filter *.exe | ForEach-Object {
+            & $mp.FullName -Scan -ScanType 3 -File $_.FullName -DisableRemediation | Out-Host
+            $result = if ($LASTEXITCODE -eq 0) { "no threat found" } elseif ($LASTEXITCODE -eq 2) { "THREAT FOUND" } else { "exit code $LASTEXITCODE" }
+            Write-Host "Defender scan of $($_.Name): $result"
+            "Defender scan of ``$($_.Name)`` (${{ matrix.compiler }}): **$result**" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          }
+          exit 0
+
+      # A signed build provenance of each published binary (GitHub artifact attestations, Sigstore): anyone can check
+      # that a download was built by this repository with `gh attestation verify <file> --repo jaimetur/PhotoMigrator`.
+      - name: 🔏 Attest the build provenance of the binary
+        if: ${{ inputs.publish != false }}
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: ${{ matrix.compilation_mode == 'onefile' && env.ARCHIVE_PATH || env.ZIP_FILE }}
 
       - name: ⬆️ Upload build binary as artifact (onefile mode only)
         if: matrix.compilation_mode == 'onefile'
