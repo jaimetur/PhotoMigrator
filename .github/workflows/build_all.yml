@@ -480,7 +480,12 @@ jobs:
           if (-not $mp) { $mp = Get-Item "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -ErrorAction SilentlyContinue }
           if (-not $mp) { Write-Host "Microsoft Defender is not available on this runner."; exit 0 }
           & $mp.FullName -SignatureUpdate | Out-Host
-          Get-ChildItem "${{ matrix.compiler }}_dist" -Recurse -Filter *.exe | ForEach-Object {
+          # The release file (Defender also scans inside a ZIP) and any PhotoMigrator executable left in the workspace.
+          $files = @()
+          if ($env:ARCHIVE_PATH -and (Test-Path $env:ARCHIVE_PATH)) { $files += Get-Item $env:ARCHIVE_PATH }
+          $files += Get-ChildItem -Recurse -Filter "PhotoMigrator*.exe" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch "nuitka-cache" }
+          if (-not $files) { Write-Host "Nothing to scan."; exit 0 }
+          $files | ForEach-Object {
             & $mp.FullName -Scan -ScanType 3 -File $_.FullName -DisableRemediation | Out-Host
             $result = if ($LASTEXITCODE -eq 0) { "no threat found" } elseif ($LASTEXITCODE -eq 2) { "THREAT FOUND" } else { "exit code $LASTEXITCODE" }
             Write-Host "Defender scan of $($_.Name): $result"
