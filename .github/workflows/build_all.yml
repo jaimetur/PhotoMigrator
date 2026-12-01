@@ -509,6 +509,40 @@ jobs:
           }
           exit 0
 
+      # Without publishing, a screenshot of the Windows desktop while the PyInstaller splash is shown (artifact).
+      - name: 📸 Capture the splash screen of the Windows binary (without publishing)
+        if: ${{ inputs.publish == false && runner.os == 'Windows' && matrix.compiler == 'pyinstaller' }}
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Recurse -Filter "PhotoMigrator*.exe" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch "_build" } | Select-Object -First 1
+          if (-not $exe) { Write-Host "No executable to capture."; exit 0 }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $process = Start-Process -FilePath $exe.FullName -PassThru
+          New-Item -ItemType Directory -Force splash-captures | Out-Null
+          foreach ($second in 1, 2, 3, 5) {
+            Start-Sleep -Seconds $(if ($second -eq 1) { 1 } elseif ($second -eq 5) { 2 } else { 1 })
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save("splash-captures/splash-${{ matrix.os }}-${second}s.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+            Write-Host "Captured the screen at ${second} s ($($bounds.Width)x$($bounds.Height))"
+          }
+          Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+          Get-Process | Where-Object { $_.Path -like "*PhotoMigrator*" } | Stop-Process -Force -ErrorAction SilentlyContinue
+          exit 0
+
+      - name: ⬆️ Upload the splash screen captures (without publishing)
+        if: ${{ inputs.publish == false && runner.os == 'Windows' && matrix.compiler == 'pyinstaller' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: splash-captures-${{ matrix.os }}
+          path: splash-captures/
+          retention-days: 3
+
       # A signed build provenance of each published binary (GitHub artifact attestations, Sigstore): anyone can check
       # that a download was built by this repository with `gh attestation verify <file> --repo jaimetur/PhotoMigrator`.
       - name: 🔏 Attest the build provenance of the binary

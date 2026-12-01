@@ -623,7 +623,7 @@ def compile(compiler='pyinstaller', compile_in_one_file=COMPILE_IN_ONE_FILE):
 
     # Initialize variables
     TOOL_NAME_WITH_VERSION_OS_ARCH      = f"{TOOL_NAME_VERSION}_{OPERATING_SYSTEM}_{ARCHITECTURE}"
-    splash_image                        = "assets/logos/logo_18_1024x1024.png"  # Splash image for Windows
+    splash_image                        = "assets/splash/splash_pyinstaller.png"  # Splash image for Windows (480x280)
     gpth_folder                         = FOLDERNAME_GPTH
     exif_folder                         = FOLDERNAME_EXIFTOOL
     gpth_tool                           = os.path.join(gpth_folder, f"gpth-{GPTH_VERSION}-{OPERATING_SYSTEM}-{ARCHITECTURE}.ext")
