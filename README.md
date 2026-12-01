@@ -390,13 +390,16 @@ Or check the [Changelog](CHANGELOG.md) to choose any specific release.
 >
 > Compiled binary names are currently platform-specific:
 > - Windows: `PhotoMigrator.exe`
-> - macOS: `PhotoMigrator_vx.y.z_macos_<arch>.command`
+> - macOS: `PhotoMigrator_vx.y.z_macos_<arch>.command`, and the app `PhotoMigrator.app` in `PhotoMigrator_vx.y.z_macos_<arch>.dmg` (it opens the Desktop GUI from Finder and works in `~/PhotoMigrator`: its `Config.ini`, logs and outputs)
 > - Linux / Synology SSH: `PhotoMigrator_vx.y.z_linux_<arch>.bin`
 
 > [!IMPORTANT]  
 > On macOS, downloaded unsigned binaries may be blocked by Gatekeeper on first launch. If that happens, run:
 > `chmod +x ./PhotoMigrator_vx.y.z_macos_<arch>.command && xattr -dr com.apple.quarantine ./PhotoMigrator_vx.y.z_macos_<arch>.command`
 > and then execute that same `.command` file again from Terminal or Finder. Replace `x.y.z` and `<arch>` with the exact version and architecture you downloaded.
+> The app (`PhotoMigrator.app`) is not notarized by Apple either: the first time, open it and allow it in `System Settings > Privacy & Security` (`Open Anyway`), or run `xattr -dr com.apple.quarantine /Applications/PhotoMigrator.app`.
+>
+> Every published binary has a signed build provenance: `gh attestation verify <downloaded file> --repo jaimetur/PhotoMigrator` checks that it was built by this repository.
 
 
 ## ⚙️ Configuration File
