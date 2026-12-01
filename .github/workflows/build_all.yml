@@ -509,6 +509,22 @@ jobs:
           }
           exit 0
 
+      # Without publishing, the same start time on macOS and Linux (--version three times: the first one unpacks it).
+      - name: ⏱️ Measure the start time of the macOS and Linux binary (without publishing)
+        if: ${{ inputs.publish == false && runner.os != 'Windows' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          BIN=$(find . -maxdepth 4 -type f -name "PhotoMigrator*" ! -name "*.zip" ! -path "*_build*" ! -path "*.build*" ! -path "*.dist*" ! -path "*nuitka-cache*" -perm -u+x | head -1)
+          if [ -z "$BIN" ]; then echo "No executable to measure."; exit 0; fi
+          for run in 1 2 3; do
+            START=$(python3 -c "import time; print(time.time())")
+            "$BIN" --version > /dev/null 2>&1 || true
+            SECONDS_TAKEN=$(python3 -c "import time; print(round(time.time() - $START, 2))")
+            LINE="Start time of $(basename "$BIN") (${{ matrix.compiler }}, ${{ matrix.os }}), run ${run}: ${SECONDS_TAKEN} s"
+            echo "$LINE"; echo "$LINE" >> "$GITHUB_STEP_SUMMARY"
+          done
+
       # Without publishing, a screenshot of the Windows desktop while the PyInstaller splash is shown (artifact).
       - name: 📸 Capture the splash screen of the Windows binary (without publishing)
         if: ${{ inputs.publish == false && runner.os == 'Windows' && matrix.compiler == 'pyinstaller' }}
