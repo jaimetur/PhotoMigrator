@@ -418,9 +418,13 @@ jobs:
           # Read ARCHIVE_PATH from the second line
           ARCHIVE_PATH=$(grep '^ARCHIVE_PATH=' build_info.txt | cut -d'=' -f2-)
           
+          # The .dmg of PhotoMigrator.app (macOS only)
+          DMG_PATH=$(grep '^DMG_PATH=' build_info.txt | cut -d'=' -f2- || true)
+
           # Save both variables on GitHub Actions environment
           echo "TOOL_VERSION=${TOOL_VERSION}" >> $GITHUB_ENV
           echo "ARCHIVE_PATH=${ARCHIVE_PATH}" >> $GITHUB_ENV
+          echo "DMG_PATH=${DMG_PATH}" >> $GITHUB_ENV
 
           # Print both variables on screen
           echo "TOOL_VERSION   : ${TOOL_VERSION}"
@@ -568,6 +572,54 @@ jobs:
         uses: actions/attest-build-provenance@v4
         with:
           subject-path: ${{ matrix.compilation_mode == 'onefile' && env.ARCHIVE_PATH || env.ZIP_FILE }}
+
+      # Without publishing, the macOS app is opened as Finder would (open) and the screen is captured (artifact).
+      - name: 📸 Open the macOS app and capture the screen (without publishing)
+        if: ${{ inputs.publish == false && env.DMG_PATH != '' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p app-captures
+          MOUNT=$(mktemp -d)
+          hdiutil attach -readonly -nobrowse -mountpoint "$MOUNT" "$DMG_PATH" > /dev/null
+          cp -R "$MOUNT/PhotoMigrator.app" "$RUNNER_TEMP/PhotoMigrator.app"
+          hdiutil detach "$MOUNT" > /dev/null
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$RUNNER_TEMP/PhotoMigrator.app/Contents/Info.plist" | sed 's/^/App version: /'
+          START=$(date +%s)
+          open "$RUNNER_TEMP/PhotoMigrator.app"
+          for second in 3 6 10; do
+            sleep $(( second - ($(date +%s) - START) > 0 ? second - ($(date +%s) - START) : 0 ))
+            screencapture -x "app-captures/app-${{ matrix.os }}-${second}s.png" || true
+            echo "Captured the screen at ${second} s"
+          done
+          pgrep -fl "PhotoMigrator.app" | head -3 || echo "The app is not running"
+          ls -la "$HOME/PhotoMigrator" 2>/dev/null | head -10 || echo "No ~/PhotoMigrator folder"
+          pkill -f "PhotoMigrator.app" || true
+
+      - name: ⬆️ Upload the macOS app captures (without publishing)
+        if: ${{ inputs.publish == false && env.DMG_PATH != '' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-captures-${{ matrix.os }}
+          path: app-captures/
+          retention-days: 3
+
+      # The macOS app: its .dmg is published next to the terminal binary (artifact names start with PhotoMigrator).
+      - name: 🔏 Attest the build provenance of the macOS app
+        if: ${{ inputs.publish != false && env.DMG_PATH != '' }}
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: ${{ env.DMG_PATH }}
+
+      - name: ⬆️ Upload the macOS app (.dmg) as artifact
+        if: ${{ env.DMG_PATH != '' }}
+        uses: actions/upload-artifact@v7
+        continue-on-error: true
+        with:
+          name: PhotoMigrator-macos-app-${{ matrix.os }}.dmg
+          path: ${{ env.DMG_PATH }}
 
       - name: ⬆️ Upload build binary as artifact (onefile mode only)
         if: matrix.compilation_mode == 'onefile'
@@ -730,6 +782,14 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           pattern: PhotoMigrator*.zip
+          path: ./release_files
+          merge-multiple: true
+
+      - name: 📥 Download the macOS apps (.dmg)
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: PhotoMigrator-macos-app-*
           path: ./release_files
           merge-multiple: true
 

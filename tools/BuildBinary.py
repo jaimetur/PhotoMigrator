@@ -599,6 +599,70 @@ def main(compiler='pyinstaller', compile_in_one_file=COMPILE_IN_ONE_FILE):
     return ok
 
 
+def _build_macos_app_dmg(onefile_command, dmg_path):
+    """Builds PhotoMigrator.app with PyInstaller (onedir, windowed, the logo as its icon) from the arguments of the
+    onefile build, and packs it into a .dmg with a shortcut to Applications. Its path is added to build_info.txt
+    (DMG_PATH). A failure here never fails the binary build."""
+    import PyInstaller.__main__
+    app_dist, app_build = "./pyinstaller_app_dist", "./pyinstaller_app_build"
+    command = []
+    skip_next = False
+    for index, arg in enumerate(onefile_command):
+        if skip_next:
+            skip_next = False
+            continue
+        if arg in ("--distpath", "--workpath", "--runtime-tmpdir", "--splash"):
+            skip_next = True
+            continue
+        command.append("--onedir" if arg == "--onefile" else arg)
+    command += ["--windowed", "--name", TOOL_NAME, "--icon", "assets/logos/logo_18_1024x1024.png",
+                "--osx-bundle-identifier", "com.jaimetur.photomigrator", "--distpath", app_dist, "--workpath", app_build]
+    print("")
+    print("Building PhotoMigrator.app for macOS...")
+    _print_arguments_pretty(command, title="Pyinstaller Arguments (macOS app)", use_custom_print=False)
+    try:
+        PyInstaller.__main__.run(command)
+    except SystemExit as exc:
+        if exc.code not in (0, None):
+            print(f"[WARNING] PhotoMigrator.app could not be built (PyInstaller exit code {exc.code}).")
+            return None
+    app_path = os.path.join(app_dist, f"{TOOL_NAME}.app")
+    if not os.path.isdir(app_path):
+        print("[WARNING] PhotoMigrator.app was not created.")
+        return None
+    # Its version in Finder (PyInstaller leaves 0.0.0), then signed again (ad hoc) since the Info.plist changed.
+    try:
+        import plistlib
+        plist_path = os.path.join(app_path, "Contents", "Info.plist")
+        with open(plist_path, "rb") as plist_file:
+            info = plistlib.load(plist_file)
+        version = TOOL_VERSION_WITHOUT_V.split('-')[0]
+        info.update({"CFBundleShortVersionString": version, "CFBundleVersion": version, "CFBundleDisplayName": TOOL_NAME,
+                     "NSHumanReadableCopyright": COPYRIGHT_TEXT})
+        with open(plist_path, "wb") as plist_file:
+            plistlib.dump(info, plist_file)
+        subprocess.run(["codesign", "--force", "--deep", "--sign", "-", app_path], check=False)
+    except Exception as exc:
+        print(f"[WARNING] The version of PhotoMigrator.app could not be set ({exc}).")
+    staging = os.path.join(app_dist, "dmg")
+    shutil.rmtree(staging, ignore_errors=True)
+    os.makedirs(staging)
+    shutil.move(app_path, os.path.join(staging, f"{TOOL_NAME}.app"))
+    os.symlink("/Applications", os.path.join(staging, "Applications"))
+    os.makedirs(os.path.dirname(dmg_path) or ".", exist_ok=True)
+    result = subprocess.run(["hdiutil", "create", "-volname", TOOL_NAME, "-srcfolder", staging, "-ov", "-format", "UDZO", dmg_path])
+    shutil.rmtree(app_dist, ignore_errors=True)
+    shutil.rmtree(app_build, ignore_errors=True)
+    Path(f"{TOOL_NAME}.spec").unlink(missing_ok=True)
+    if result.returncode != 0 or not os.path.isfile(dmg_path):
+        print("[WARNING] The .dmg of PhotoMigrator.app could not be created.")
+        return None
+    with open(os.path.join(os.getcwd(), 'build_info.txt'), 'a') as file:
+        file.write('DMG_PATH=' + os.path.relpath(dmg_path, os.getcwd()) + '\n')
+    print(f"[OK] PhotoMigrator.app packed into {dmg_path}")
+    return dmg_path
+
+
 def compile(compiler='pyinstaller', compile_in_one_file=COMPILE_IN_ONE_FILE):
     """
     Compiles the tool using the selected compiler (PyInstaller or Nuitka),
@@ -769,6 +833,10 @@ def compile(compiler='pyinstaller', compile_in_one_file=COMPILE_IN_ONE_FILE):
                 success = True
             else:
                 print(f"[ERROR] PyInstaller failed with error code: {e.code}")
+
+        # On macOS, also a PhotoMigrator.app (it opens the Desktop GUI from Finder) packed in a .dmg.
+        if success and OPERATING_SYSTEM == 'macos' and compile_in_one_file:
+            _build_macos_app_dmg(pyinstaller_command, os.path.join(os.path.dirname(script_zip_file), f"{TOOL_NAME_WITH_VERSION_OS_ARCH}.dmg"))
 
     # ===============================================================================================================================================
     # COMPILE WITH NUITKA...

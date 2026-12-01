@@ -6,6 +6,13 @@ import os
 import sys
 from pathlib import Path
 
+# The macOS app (PhotoMigrator.app) opened from Finder starts in "/", where nothing can be written: it works in
+# ~/PhotoMigrator instead (its Config.ini, Logs and outputs). Before the imports below, which read the working folder.
+if getattr(sys, "frozen", False) and ".app/Contents/MacOS/" in sys.executable and os.getcwd() in ("/", ""):
+    _APP_HOME = os.path.join(os.path.expanduser("~"), "PhotoMigrator")
+    os.makedirs(_APP_HOME, exist_ok=True)
+    os.chdir(_APP_HOME)
+
 from Core.CustomLogger import custom_log
 from Core.GlobalFunctions import set_GLOBAL_VARIABLES
 from Core.GlobalVariables import MSG_TAGS
