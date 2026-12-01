@@ -493,6 +493,22 @@ jobs:
           }
           exit 0
 
+      # Without publishing, how long the Windows executable takes to start (--version three times: the first one unpacks it).
+      - name: ⏱️ Measure the start time of the Windows binary (without publishing)
+        if: ${{ inputs.publish == false && runner.os == 'Windows' }}
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Recurse -Filter "PhotoMigrator*.exe" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch "nuitka-cache|_build|\.build|\.dist" } | Select-Object -First 1
+          if (-not $exe) { Write-Host "No executable to measure."; exit 0 }
+          foreach ($run in 1..3) {
+            $seconds = (Measure-Command { & $exe.FullName --version | Out-Null }).TotalSeconds
+            $line = "Start time of $($exe.Name) (${{ matrix.compiler }}), run ${run}: $([math]::Round($seconds, 2)) s"
+            Write-Host $line
+            $line | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          }
+          exit 0
+
       # A signed build provenance of each published binary (GitHub artifact attestations, Sigstore): anyone can check
       # that a download was built by this repository with `gh attestation verify <file> --repo jaimetur/PhotoMigrator`.
       - name: 🔏 Attest the build provenance of the binary
