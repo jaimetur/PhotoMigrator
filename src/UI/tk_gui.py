@@ -525,12 +525,7 @@ class PhotoMigratorTkGUI:
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.root.geometry(self.window_geometry)
         self.root.minsize(1100, 720)
-        icon_path = self.project_root / "assets" / "ico" / "PhotoMigrator.ico"
-        if icon_path.exists():
-            try:
-                self.root.iconbitmap(str(icon_path))
-            except Exception:
-                pass
+        self._apply_window_icon()
 
         self.style = ttk.Style()
         try:
@@ -548,6 +543,43 @@ class PhotoMigratorTkGUI:
         self.root.after(0, self._restore_gui_focus)
         self.root.after(250, self._restore_gui_focus)
         self.root.after(120, self.poll_process_queue)
+
+    def asset_path(self, relative_path: str) -> Path | None:
+        """A file of assets/: next to the code, or bundled inside the Nuitka/PyInstaller binary."""
+        candidate = self.project_root / relative_path
+        if candidate.exists():
+            return candidate
+        try:
+            from Utils.StandaloneUtils import resolve_internal_path
+            bundled = Path(resolve_internal_path(relative_path))
+            if bundled.exists():
+                return bundled
+        except Exception:
+            pass
+        return None
+
+    def _apply_window_icon(self) -> None:
+        """The PhotoMigrator logo in the title bar, the taskbar (Windows, Linux) and the Dock (macOS), not Tk's feather."""
+        if sys.platform == "win32":
+            try:
+                # Its own taskbar entry (with this icon) instead of being grouped with python.exe when run from source.
+                import ctypes
+                ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("jaimetur.PhotoMigrator")
+            except Exception:
+                pass
+            ico_path = self.asset_path("assets/ico/PhotoMigrator.ico")
+            if ico_path:
+                try:
+                    self.root.iconbitmap(default=str(ico_path))
+                except Exception:
+                    pass
+        png_path = self.asset_path("assets/logos/logo_18_0256x0256.png")
+        if png_path:
+            try:
+                self.images["window_icon"] = self.tk.PhotoImage(file=str(png_path))
+                self.root.iconphoto(True, self.images["window_icon"])
+            except Exception:
+                pass
 
     def _resolve_fonts(self) -> None:
         """Use the platform UI and monospace families so text matches the operating system."""
@@ -641,11 +673,11 @@ class PhotoMigratorTkGUI:
 
         self.brand = tk.Frame(self.sidebar, bd=0)
         self.brand.pack(fill="x", padx=14, pady=(16, 10))
-        logo_path = self.project_root / "assets" / "logos" / "logo_18_1024x1024.png"
+        logo_path = self.asset_path("assets/logos/logo_18_0256x0256.png")
         self.brand_logo = tk.Label(self.brand, bd=0)
-        if logo_path.exists():
+        if logo_path:
             try:
-                image = tk.PhotoImage(file=str(logo_path)).subsample(28)
+                image = tk.PhotoImage(file=str(logo_path)).subsample(7)
                 self.images["logo"] = image
                 self.brand_logo.configure(image=image)
                 self.brand_logo.pack(side="left", padx=(0, 10))
